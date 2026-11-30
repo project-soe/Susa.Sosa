@@ -17,7 +17,7 @@ const formatDate = (iso) =>
 
 export async function render(root) {
   root.innerHTML = loadingHTML;
-  const orders = await rest("orders?select=*,projects(title)&order=created_at.desc&limit=100");
+  const orders = await rest("orders?select=*,projects(title,download_enabled)&order=created_at.desc&limit=100");
 
   root.innerHTML = `
     <div class="toolbar"><div><h2>Pesanan</h2><p>Cek mutasi rekening, lalu ubah status menjadi Dibayar atau Selesai.</p></div></div>
@@ -69,7 +69,7 @@ const rowHTML = (o) => `
       <small>${esc(o.projects?.title ?? "Proyek dihapus")} &middot; ${rupiah(o.amount)}</small>
       <small>${esc(o.buyer_name || "Tanpa nama")} &middot; ${esc(o.method)} &middot; ${esc(formatDate(o.created_at))}</small>
       <small>Paket ${esc((o.package_tier || "regular").toUpperCase())}</small>
-      ${o.package_tier === "pro" && ["dibayar", "selesai"].includes(o.status) ? (o.download_code ? `<small>Kode unduh: <strong>${esc(o.download_code)}</strong> <button class="btn btn--ghost btn--xs" type="button" data-copy-code="${esc(o.download_code)}">Salin</button></small>` : `<button class="btn btn--ghost btn--sm" type="button" data-generate-code>Buat kode unduh</button>`) : ""}
+      ${o.package_tier === "pro" && o.projects?.download_enabled && ["dibayar", "selesai"].includes(o.status) ? (o.download_code ? `<small>Kode unduh: <strong>${esc(o.download_code)}</strong> <button class="btn btn--ghost btn--xs" type="button" data-copy-code="${esc(o.download_code)}">Salin</button></small>` : `<button class="btn btn--ghost btn--sm" type="button" data-generate-code>Buat kode unduh</button>`) : ""}
     </div>
     <div class="item__controls">
       <label class="sr-only" for="st-${esc(o.id)}">Status</label>
