@@ -85,11 +85,6 @@ alter table projects add constraint projects_price_regular_nonnegative check (pr
 alter table projects drop constraint if exists projects_price_pro_nonnegative;
 alter table projects add constraint projects_price_pro_nonnegative check (price_pro >= 0);
 
-create table if not exists project_downloads (
-  project_id uuid primary key references projects(id) on delete cascade,
-  download_url text not null check (download_url ~ '^https://'),
-  updated_at timestamptz not null default now()
-);
 -- Existing public URLs are migrated by the dedicated migration before the column is dropped.
 alter table projects drop constraint if exists projects_download_requires_pro_check;
 alter table projects drop constraint if exists projects_download_url_required_check;
@@ -127,7 +122,7 @@ create table if not exists orders (
   buyer_wa text,
   amount bigint not null default 0,
   package_tier text not null default 'regular' check (package_tier in ('regular', 'pro')),
-  download_code text unique,
+  download_code text,
   method text not null check (method in ('manual', 'gateway')),
   status text not null default 'menunggu'
     check (status in ('menunggu', 'dibayar', 'selesai', 'dibatalkan', 'kedaluwarsa')),
