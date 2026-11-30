@@ -126,8 +126,8 @@ function openEditor(project) {
         price: Number(data.get("price")) || 0,
         demo_url: data.get("demo_url").trim() || null,
         package_tier: data.get("package_tier") === "pro" ? "pro" : "regular",
-        download_enabled: data.get("package_tier") === "pro" && data.has("download_enabled") && Boolean(data.get("download_url").trim()),
-        download_url: data.get("package_tier") === "pro" && data.has("download_enabled") ? data.get("download_url").trim() || null : null,
+        download_enabled: data.get("package_tier") === "pro" && data.has("download_enabled") && Boolean((data.get("download_url") || "").trim()),
+        download_url: data.get("package_tier") === "pro" && data.has("download_enabled") ? (data.get("download_url") || "").trim() || null : null,
         published: data.has("published"),
         featured: data.has("featured"),
       };
