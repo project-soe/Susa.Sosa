@@ -112,7 +112,7 @@ async function openEditor(project) {
       ${field({ label: "Harga paket Pro (Rp)", name: "price_pro", type: "number", value: p.price_pro ?? p.price ?? 0, required: true, attrs: 'min="0" step="1000" inputmode="numeric"' })}
       ${field({ label: "URL Live Preview / Link Demo (opsional)", name: "demo_url", type: "url", value: p.demo_url ?? "", placeholder: "https://domain-proyek.com" })}
       <div class="checks" data-download-options>
-        ${field({ label: "Aktifkan fitur unduh untuk paket Pro", name: "download_enabled", type: "checkbox", value: p.package_tier === "pro" && p.download_enabled })}
+        ${field({ label: "Aktifkan fitur unduh untuk paket Pro", name: "download_enabled", type: "checkbox", value: p.download_enabled })}
       </div>
       ${field({ label: "URL ZIP proyek di GitHub (disimpan privat)", name: "download_url", type: "url", value: privateDownloadUrl, placeholder: "https://github.com/username/repo/archive/refs/heads/main.zip" })}
       <p class="hint">Harga Reguler dan Pro diatur terpisah. URL ZIP hanya akan diberikan kepada pembeli Pro dengan kode unduh yang valid.</p>
