@@ -21,7 +21,7 @@ create table if not exists public.project_downloads (
 );
 
 -- Migrate existing URLs before removing them from the publicly readable projects row.
-do $
+do $do$
 begin
   if exists (
     select 1 from information_schema.columns
@@ -35,7 +35,7 @@ begin
         set download_url = excluded.download_url, updated_at = now()
     $copy$;
   end if;
-end $;
+end $do$;
 
 alter table public.projects drop constraint if exists projects_download_url_required_check;
 alter table public.projects drop constraint if exists projects_download_requires_pro_check;
