@@ -90,10 +90,7 @@ create table if not exists project_downloads (
   download_url text not null check (download_url ~ '^https://'),
   updated_at timestamptz not null default now()
 );
-insert into project_downloads (project_id, download_url)
-select id, download_url from projects
-where download_url is not null and btrim(download_url) <> ''
-on conflict (project_id) do update set download_url = excluded.download_url, updated_at = now();
+-- Existing public URLs are migrated by the dedicated migration before the column is dropped.
 alter table projects drop constraint if exists projects_download_requires_pro_check;
 alter table projects drop constraint if exists projects_download_url_required_check;
 alter table projects drop column if exists download_url;
