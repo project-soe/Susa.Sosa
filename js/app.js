@@ -374,6 +374,7 @@ function renderDialog(project) {
     <div class="row">
       <button class="btn btn--accent" data-order>Pesan Sekarang</button>
       ${demo ? `<a class="btn btn--ghost" href="${esc(demo)}" target="_blank" rel="noopener">Lihat Demo</a>` : ""}
+      ${project.package_tier === "pro" && project.download_enabled && safeUrl(project.download_url) ? `<a class="btn btn--accent" href="${esc(safeUrl(project.download_url))}" target="_blank" rel="noopener noreferrer" aria-label="${state.lang === "en" ? "Download project ZIP" : "Unduh ZIP proyek"}">${state.lang === "en" ? "Download Project" : "Unduh Proyek"}</a>` : ""}
       <button class="btn btn--ghost" data-close>Kembali</button>
     </div>
     <section class="pay" id="paySection" hidden>${paymentHTML(project)}</section>`;
