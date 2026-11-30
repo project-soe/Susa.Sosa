@@ -131,6 +131,9 @@ function openEditor(project) {
         published: data.has("published"),
         featured: data.has("featured"),
       };
+      if (data.get("package_tier") === "pro" && data.has("download_enabled") && !(data.get("download_url") || "").trim()) {
+        throw new Error("Masukkan URL ZIP GitHub sebelum mengaktifkan download proyek.");
+      }
       if (row.download_enabled) {
         let downloadUrl;
         try { downloadUrl = new URL(row.download_url); } catch { throw new Error("URL ZIP GitHub tidak valid."); }
