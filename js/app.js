@@ -444,6 +444,7 @@ async function confirmOrder(button) {
     saveBuyerOrder({ code, accessToken, projectId: currentProject.id, createdAt: new Date().toISOString() });
     const buyerSection = $("#buyerOrdersSection");
     if (buyerSection) buyerSection.outerHTML = buyerOrdersHTML(currentProject);
+    else $("#dlgBody").insertAdjacentHTML("beforeend", buyerOrdersHTML(currentProject));
     const text = state.lang === "en"
       ? "Hello Susa.Sosa, I have completed the transfer.\nOrder code: " + code + "\nProject: " + localized(currentProject, "title") + "\nPackage: " + packageTier.toUpperCase() + "\nTotal: " + rupiah(amount) + (name ? "\nName: " + name : "")
       : "Halo Susa.Sosa, saya sudah transfer.\nKode pesanan: " + code + "\nProyek: " + currentProject.title + "\nPaket: " + packageTier.toUpperCase() + "\nTotal: " + rupiah(amount) + (name ? "\nNama: " + name : "");
