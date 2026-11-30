@@ -8,9 +8,10 @@ set price_regular = price,
     price_pro = price
 where price_regular = 0 and price_pro = 0;
 
-alter table public.projects
-  add constraint projects_price_regular_nonnegative check (price_regular >= 0),
-  add constraint projects_price_pro_nonnegative check (price_pro >= 0);
+alter table public.projects drop constraint if exists projects_price_regular_nonnegative;
+alter table public.projects add constraint projects_price_regular_nonnegative check (price_regular >= 0);
+alter table public.projects drop constraint if exists projects_price_pro_nonnegative;
+alter table public.projects add constraint projects_price_pro_nonnegative check (price_pro >= 0);
 
 create table if not exists public.project_downloads (
   project_id uuid primary key references public.projects(id) on delete cascade,
@@ -20,11 +21,21 @@ create table if not exists public.project_downloads (
 );
 
 -- Migrate existing URLs before removing them from the publicly readable projects row.
-insert into public.project_downloads (project_id, download_url)
-select id, download_url
-from public.projects
-where download_url is not null and btrim(download_url) <> ''
-on conflict (project_id) do update set download_url = excluded.download_url, updated_at = now();
+do $
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'projects' and column_name = 'download_url'
+  ) then
+    execute $copy$
+      insert into public.project_downloads (project_id, download_url)
+      select id, download_url from public.projects
+      where download_url is not null and btrim(download_url) <> ''
+      on conflict (project_id) do update
+        set download_url = excluded.download_url, updated_at = now()
+    $copy$;
+  end if;
+end $;
 
 alter table public.projects drop constraint if exists projects_download_url_required_check;
 alter table public.projects drop constraint if exists projects_download_requires_pro_check;
