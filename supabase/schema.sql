@@ -74,6 +74,8 @@ alter table projects drop constraint if exists projects_package_tier_check;
 alter table projects add constraint projects_package_tier_check check (package_tier in ('regular', 'pro'));
 alter table projects drop constraint if exists projects_download_requires_pro_check;
 alter table projects add constraint projects_download_requires_pro_check check (package_tier = 'pro' or (download_enabled = false and download_url is null));
+alter table projects drop constraint if exists projects_download_url_required_check;
+alter table projects add constraint projects_download_url_required_check check (download_enabled = false or (download_url is not null and btrim(download_url) <> ''));
 alter table testimonials add column if not exists role_en text not null default '';
 alter table testimonials add column if not exists quote_en text not null default '';
 
