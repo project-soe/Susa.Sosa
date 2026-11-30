@@ -145,7 +145,7 @@ async function openEditor(project) {
       }
       if (row.download_enabled) {
         let downloadUrl;
-        try { downloadUrl = new URL(row.download_url); } catch { throw new Error("URL ZIP GitHub tidak valid."); }
+        try { downloadUrl = new URL((data.get("download_url") || "").trim()); } catch { throw new Error("URL ZIP GitHub tidak valid."); }
         if (downloadUrl.protocol !== "https:" || !["github.com", "www.github.com", "codeload.github.com"].includes(downloadUrl.hostname.toLowerCase())) {
           throw new Error("Gunakan URL ZIP dari github.com atau codeload.github.com dengan HTTPS.");
         }
