@@ -111,12 +111,11 @@ async function openEditor(project) {
       ${field({ label: "Harga paket Reguler (Rp)", name: "price_regular", type: "number", value: p.price_regular ?? p.price ?? 0, required: true, attrs: 'min="0" step="1000" inputmode="numeric"' })}
       ${field({ label: "Harga paket Pro (Rp)", name: "price_pro", type: "number", value: p.price_pro ?? p.price ?? 0, required: true, attrs: 'min="0" step="1000" inputmode="numeric"' })}
       ${field({ label: "URL Live Preview / Link Demo (opsional)", name: "demo_url", type: "url", value: p.demo_url ?? "", placeholder: "https://domain-proyek.com" })}
-      ${field({ label: "Paket proyek", name: "package_tier", type: "select", value: p.package_tier ?? "regular", options: [{ value: "regular", label: "Reguler" }, { value: "pro", label: "Pro" }] })}
       <div class="checks" data-download-options>
-        ${field({ label: "Aktifkan download proyek (khusus paket Pro)", name: "download_enabled", type: "checkbox", value: p.package_tier === "pro" && p.download_enabled })}
+        ${field({ label: "Aktifkan fitur unduh untuk paket Pro", name: "download_enabled", type: "checkbox", value: p.package_tier === "pro" && p.download_enabled })}
       </div>
       ${field({ label: "URL ZIP proyek di GitHub (disimpan privat)", name: "download_url", type: "url", value: privateDownloadUrl, placeholder: "https://github.com/username/repo/archive/refs/heads/main.zip" })}
-      <p class="hint">Paket Reguler tidak menyediakan download. Untuk paket Pro, aktifkan opsi download dan masukkan URL ZIP GitHub.</p>
+      <p class="hint">Harga Reguler dan Pro diatur terpisah. URL ZIP hanya akan diberikan kepada pembeli Pro dengan kode unduh yang valid.</p>
       <div class="checks">
         ${field({ label: "Tampilkan di website", name: "published", type: "checkbox", value: p.published })}
         ${field({ label: "Tampilkan di Beranda (unggulan)", name: "featured", type: "checkbox", value: p.featured })}
@@ -135,12 +134,11 @@ async function openEditor(project) {
         price_pro: Number(data.get("price_pro")) || 0,
         price: Number(data.get("price_regular")) || 0,
         demo_url: data.get("demo_url").trim() || null,
-        package_tier: data.get("package_tier") === "pro" ? "pro" : "regular",
-        download_enabled: data.get("package_tier") === "pro" && data.has("download_enabled") && Boolean((data.get("download_url") || "").trim()),
+        download_enabled: data.has("download_enabled") && Boolean((data.get("download_url") || "").trim()),
         published: data.has("published"),
         featured: data.has("featured"),
       };
-      if (data.get("package_tier") === "pro" && data.has("download_enabled") && !(data.get("download_url") || "").trim()) {
+      if (data.has("download_enabled") && !(data.get("download_url") || "").trim()) {
         throw new Error("Masukkan URL ZIP GitHub sebelum mengaktifkan download proyek.");
       }
       if (row.download_enabled) {
@@ -166,21 +164,11 @@ async function openEditor(project) {
       render(root);
     },
   });
-  const packageSelect = form.querySelector('[name="package_tier"]');
   const downloadToggle = form.querySelector('[name="download_enabled"]');
   const downloadUrl = form.querySelector('[name="download_url"]');
   const syncDownloadControls = () => {
-    const isPro = packageSelect?.value === "pro";
-    if (downloadToggle) {
-      downloadToggle.disabled = !isPro;
-      if (!isPro) downloadToggle.checked = false;
-    }
-    if (downloadUrl) {
-      downloadUrl.disabled = !isPro || !downloadToggle?.checked;
-      if (!isPro) downloadUrl.value = "";
-    }
+    if (downloadUrl) downloadUrl.disabled = !downloadToggle?.checked;
   };
-  packageSelect?.addEventListener("change", syncDownloadControls);
   downloadToggle?.addEventListener("change", syncDownloadControls);
   syncDownloadControls();
   if (project) wireMedia(form);
