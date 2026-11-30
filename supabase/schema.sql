@@ -29,7 +29,6 @@ create table if not exists projects (
   price_regular bigint not null default 0 check (price_regular >= 0),
   price_pro bigint not null default 0 check (price_pro >= 0),
   demo_url text,
-  package_tier text not null default 'regular' check (package_tier in ('regular', 'pro')),
   download_enabled boolean not null default false,
   featured boolean not null default false,
   featured_order int not null default 0,
@@ -73,21 +72,20 @@ alter table categories add column if not exists name_en text not null default ''
 alter table projects add column if not exists title_en text not null default '';
 alter table projects add column if not exists summary_en text not null default '';
 alter table projects add column if not exists description_en text not null default '';
-alter table projects add column if not exists package_tier text not null default 'regular';
 alter table projects add column if not exists download_enabled boolean not null default false;
 alter table projects add column if not exists price_regular bigint not null default 0;
 alter table projects add column if not exists price_pro bigint not null default 0;
 update projects set price_regular = price, price_pro = price where price_regular = 0 and price_pro = 0;
+alter table projects drop constraint if exists projects_download_requires_pro_check;
+alter table projects drop constraint if exists projects_download_url_required_check;
 alter table projects drop constraint if exists projects_package_tier_check;
-alter table projects add constraint projects_package_tier_check check (package_tier in ('regular', 'pro'));
+alter table projects drop column if exists package_tier;
 alter table projects drop constraint if exists projects_price_regular_nonnegative;
 alter table projects add constraint projects_price_regular_nonnegative check (price_regular >= 0);
 alter table projects drop constraint if exists projects_price_pro_nonnegative;
 alter table projects add constraint projects_price_pro_nonnegative check (price_pro >= 0);
 
 -- Existing public URLs are migrated by the dedicated migration before the column is dropped.
-alter table projects drop constraint if exists projects_download_requires_pro_check;
-alter table projects drop constraint if exists projects_download_url_required_check;
 alter table projects drop column if exists download_url;
 
 alter table orders add column if not exists package_tier text not null default 'regular';
