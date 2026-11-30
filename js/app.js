@@ -347,7 +347,7 @@ function buyerOrdersHTML(project) {
       <h3>Pesanan kamu</h3>
       ${orders.map((item) => `<div class="row" style="align-items:center;justify-content:space-between;gap:.75rem">
         <span><strong>${esc(item.code)}</strong><br><small>Periksa status pembayaran dan kode Pro</small></span>
-        <button class="btn btn--ghost btn--sm" type="button" data-order-status="${esc(item.code)}">Lihat status</button>
+        <button class="btn btn--ghost btn--sm" type="button" data-order-status="${esc(item.code)}">Lihat Kode Unduh</button>
       </div><p class="note" id="order-result-${esc(item.code)}" role="status"></p>`).join("")}
     </section>`;
 }
