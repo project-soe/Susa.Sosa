@@ -69,7 +69,7 @@ function rowHTML(p, categoryLabel) {
       <div class="item__thumb">${img ? `<img src="${esc(safeUrl(img.url))}" alt="" loading="lazy">` : `<span class="logo-mark"></span>`}</div>
       <div class="item__main">
         <strong>${esc(p.title)}</strong>
-        <small>${esc(categoryLabel)} &middot; ${rupiah(p.price)}</small>
+        <small>${esc(categoryLabel)} &middot; Reguler ${rupiah(p.price_regular ?? p.price)} · Pro ${rupiah(p.price_pro ?? p.price)}</small>
       </div>
       <div class="item__controls">
         ${switchHTML("published", p.published, "Tampil")}
@@ -86,9 +86,16 @@ function rowHTML(p, categoryLabel) {
 
 /* ---------- Form proyek ---------- */
 
-function openEditor(project) {
+async function openEditor(project) {
   editing = project;
-  const p = project ?? { title: "", slug: "", category_id: "", summary: "", description: "", price: 0, demo_url: "", package_tier: "regular", download_enabled: false, download_url: "", featured: false, featured_order: 0, published: true };
+  let privateDownloadUrl = "";
+  if (project?.id) {
+    try {
+      const rows = await rest(`project_downloads?select=download_url&project_id=eq.${project.id}&limit=1`);
+      privateDownloadUrl = rows[0]?.download_url ?? "";
+    } catch (error) { toast(`URL unduhan privat tidak dapat dimuat: ${error.message}`, "error"); }
+  }
+  const p = project ?? { title: "", slug: "", category_id: "", summary: "", description: "", price_regular: 0, price_pro: 0, demo_url: "", package_tier: "regular", download_enabled: false, featured: false, featured_order: 0, published: true };
   const form = openForm({
     title: project ? "Edit proyek" : "Proyek baru",
     submitLabel: project ? "Simpan perubahan" : "Simpan dan lanjut ke foto",
@@ -101,13 +108,14 @@ function openEditor(project) {
       ${field({ label: "Summary (English)", name: "summary_en", value: p.summary_en ?? "", placeholder: "A short sentence" })}
       ${field({ label: "Deskripsi lengkap (Indonesia)", name: "description", type: "textarea", rows: 5, value: p.description })}
       ${field({ label: "Full description (English)", name: "description_en", type: "textarea", rows: 5, value: p.description_en ?? "" })}
-      ${field({ label: "Harga (Rp)", name: "price", type: "number", value: p.price, required: true, attrs: 'min="0" step="1000" inputmode="numeric"' })}
+      ${field({ label: "Harga paket Reguler (Rp)", name: "price_regular", type: "number", value: p.price_regular ?? p.price ?? 0, required: true, attrs: 'min="0" step="1000" inputmode="numeric"' })}
+      ${field({ label: "Harga paket Pro (Rp)", name: "price_pro", type: "number", value: p.price_pro ?? p.price ?? 0, required: true, attrs: 'min="0" step="1000" inputmode="numeric"' })}
       ${field({ label: "URL Live Preview / Link Demo (opsional)", name: "demo_url", type: "url", value: p.demo_url ?? "", placeholder: "https://domain-proyek.com" })}
       ${field({ label: "Paket proyek", name: "package_tier", type: "select", value: p.package_tier ?? "regular", options: [{ value: "regular", label: "Reguler" }, { value: "pro", label: "Pro" }] })}
       <div class="checks" data-download-options>
         ${field({ label: "Aktifkan download proyek (khusus paket Pro)", name: "download_enabled", type: "checkbox", value: p.package_tier === "pro" && p.download_enabled })}
       </div>
-      ${field({ label: "URL ZIP proyek di GitHub", name: "download_url", type: "url", value: p.download_url ?? "", placeholder: "https://github.com/username/repo/archive/refs/heads/main.zip" })}
+      ${field({ label: "URL ZIP proyek di GitHub (disimpan privat)", name: "download_url", type: "url", value: privateDownloadUrl, placeholder: "https://github.com/username/repo/archive/refs/heads/main.zip" })}
       <p class="hint">Paket Reguler tidak menyediakan download. Untuk paket Pro, aktifkan opsi download dan masukkan URL ZIP GitHub.</p>
       <div class="checks">
         ${field({ label: "Tampilkan di website", name: "published", type: "checkbox", value: p.published })}
@@ -123,11 +131,12 @@ function openEditor(project) {
         summary_en: data.get("summary_en").trim(),
         description: data.get("description").trim(),
         description_en: data.get("description_en").trim(),
-        price: Number(data.get("price")) || 0,
+        price_regular: Number(data.get("price_regular")) || 0,
+        price_pro: Number(data.get("price_pro")) || 0,
+        price: Number(data.get("price_regular")) || 0,
         demo_url: data.get("demo_url").trim() || null,
         package_tier: data.get("package_tier") === "pro" ? "pro" : "regular",
         download_enabled: data.get("package_tier") === "pro" && data.has("download_enabled") && Boolean((data.get("download_url") || "").trim()),
-        download_url: data.get("package_tier") === "pro" && data.has("download_enabled") ? (data.get("download_url") || "").trim() || null : null,
         published: data.has("published"),
         featured: data.has("featured"),
       };
@@ -143,10 +152,12 @@ function openEditor(project) {
       }
       if (project) {
         await update("projects", project.id, row);
+        await savePrivateDownload(project.id, row.download_enabled ? (data.get("download_url") || "").trim() : "");
         toast("Proyek diperbarui");
       } else {
         row.slug = await uniqueSlug(row.title);
         const created = await insert("projects", row);
+        await savePrivateDownload(created.id, row.download_enabled ? (data.get("download_url") || "").trim() : "");
         toast("Proyek dibuat. Sekarang tambahkan foto.");
         await render(root);
         openEditor({ ...created, media: [] });
@@ -173,6 +184,17 @@ function openEditor(project) {
   downloadToggle?.addEventListener("change", syncDownloadControls);
   syncDownloadControls();
   if (project) wireMedia(form);
+}
+
+async function savePrivateDownload(projectId, url) {
+  if (url) {
+    await rest("project_downloads?on_conflict=project_id", {
+      method: "POST", body: { project_id: projectId, download_url: url },
+      prefer: "resolution=merge-duplicates,return=minimal",
+    });
+  } else {
+    await rest(`project_downloads?project_id=eq.${projectId}`, { method: "DELETE" });
+  }
 }
 
 async function uniqueSlug(title) {
