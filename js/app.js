@@ -3,7 +3,7 @@
  * Alur: muat data -> render bagian halaman -> pasang interaksi.
  */
 import { initRipple, initReveal, initDialogs, initIntro, openDialog, closeDialog } from "./ui.js";
-import { loadData, createManualOrder } from "./api.js";
+import { loadData, createManualOrder, redeemDownloadCode } from "./api.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -386,12 +386,13 @@ function renderDialog(project) {
       </div>
     </section>
     <section class="pay" id="paySection" hidden></section>
-    <section class="pay" id="redeemSection">
+    <section class="pay" id="redeemSection" ${project.download_enabled ? "" : "hidden"}>
       <h3>Sudah punya kode unduh?</h3>
       <p class="note">Masukkan kode dari admin setelah pembayaran paket Pro dikonfirmasi.</p>
       <div class="row"><input class="field" id="downloadCodeInput" autocomplete="off" placeholder="Kode unduh"><button class="btn btn--ghost" type="button" data-redeem>Verifikasi & Unduh</button></div>
       <p class="note" id="redeemMessage" role="status"></p>
     </section>
+  `;
 }
 
 function openProject(slug, { push = true } = {}) {
