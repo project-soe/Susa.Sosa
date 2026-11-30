@@ -72,17 +72,35 @@ Pastikan perintah mengubah tepat satu akun. Setelah itu **logout dari dashboard,
 
 Jika tetap gagal, pastikan skema dan policy terbaru sudah dijalankan dari `supabase/schema.sql`, lalu periksa bahwa akun yang dipakai login memang akun yang diberi role admin.
 
+### Paket Reguler/Pro dan kode unduh
+
+Untuk database yang sudah berjalan, jalankan `supabase/migrations/20261130_project_package_checkout.sql` melalui SQL Editor. Migrasi ini memisahkan harga Reguler/Pro, memindahkan URL ZIP ke tabel privat `project_downloads`, dan menambahkan kode unduh pada pesanan.
+
+Deploy fungsi verifikasi kode unduh dari root repository:
+
+```bash
+supabase login
+supabase link --project-ref PROJECT_REF
+supabase functions deploy redeem-download
+```
+
+Fungsi memakai `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` dari environment Supabase. Jangan pernah menaruh service-role key di frontend.
+
+Admin mengatur dua harga pada setiap proyek dan, bila paket Pro menyediakan file, mengaktifkan fitur unduh serta memasukkan URL ZIP GitHub. Buyer memilih paket saat memesan. Setelah pesanan Pro berstatus **Dibayar** atau **Selesai**, admin dapat membuat kode unduh dari tab Pesanan dan mengirimkannya ke buyer. Buyer memasukkan kode pada detail proyek untuk memperoleh URL unduh.
+
+**Catatan keamanan:** kode mencegah website menampilkan URL sebelum pesanan Pro dibayar. Namun jika ZIP berada di repositori GitHub publik, URL arsip publik tetap dapat diakses siapa pun yang sudah mengetahuinya. Untuk proteksi file yang lebih kuat, simpan ZIP di private storage atau gunakan repositori privat dan mekanisme distribusi server-side.
+
 ## Dashboard admin
 
 Buka `/admin/` dan masuk dengan akun admin Supabase yang sudah diberi `app_metadata.role = admin`.
 
 | Tab | Fungsi |
 |---|---|
-| Proyek | Tambah/edit/hapus, harga, publikasi, unggulan, foto, dan video |
+| Proyek | Tambah/edit/hapus, harga Reguler/Pro, publikasi, unggulan, foto, video, dan konfigurasi unduh Pro |
 | Kategori | Tambah, ubah, urutkan, dan hapus kategori |
 | Testimoni | Tambah/edit/hapus, foto, dan publikasi |
 | Pembayaran | Kelola bank/e-wallet dan QR |
-| Pesanan | Lihat pesanan dan ubah status |
+| Pesanan | Lihat paket/harga, ubah status, dan membuat kode unduh untuk pesanan Pro yang sudah dibayar |
 | Pengaturan | WhatsApp, tagline, sosial media, layanan, dan saklar pembayaran |
 
 Perubahan saklar dan urutan disimpan langsung. Halaman admin memakai `noindex`, tetapi keamanan sesungguhnya tetap berasal dari autentikasi dan RLS, bukan dari URL yang tersembunyi.

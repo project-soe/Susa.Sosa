@@ -100,7 +100,7 @@ function makeOrderCode() {
  * jadi tidak bisa dimanipulasi dari browser.
  * @returns {{code: string}}
  */
-export async function createManualOrder(project, buyerName) {
+export async function createManualOrder(project, buyerName, packageTier = "regular") {
   const code = makeOrderCode();
   if (isDemo) return { code };
   await rest("orders", {
@@ -109,9 +109,26 @@ export async function createManualOrder(project, buyerName) {
     body: JSON.stringify({
       code,
       project_id: project.id,
+      package_tier: packageTier === "pro" ? "pro" : "regular",
       buyer_name: buyerName || null,
       method: "manual",
     }),
   });
   return { code };
+}
+
+
+/** Validasi kode unduh melalui Edge Function; URL ZIP tidak pernah dimuat dari katalog publik. */
+export async function redeemDownloadCode(code) {
+  if (isDemo) throw new Error("Fitur unduh kode hanya tersedia pada website yang terhubung ke Supabase.");
+  const response = await fetch(`${CONFIG.supabaseUrl}/functions/v1/redeem-download`, {
+    method: "POST",
+    headers: { apikey: CONFIG.supabaseAnonKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.download_url) {
+    throw new Error(result.error || "Kode unduh tidak valid, belum dibayar, atau bukan paket Pro.");
+  }
+  return result;
 }

@@ -26,14 +26,20 @@ create table if not exists projects (
   description text not null default '',
   description_en text not null default '',
   price bigint not null default 0 check (price >= 0),
+  price_regular bigint not null default 0 check (price_regular >= 0),
+  price_pro bigint not null default 0 check (price_pro >= 0),
   demo_url text,
-  package_tier text not null default 'regular' check (package_tier in ('regular', 'pro')),
   download_enabled boolean not null default false,
-  download_url text,
   featured boolean not null default false,
   featured_order int not null default 0,
   published boolean not null default true,
   created_at timestamptz not null default now()
+);
+
+create table if not exists project_downloads (
+  project_id uuid primary key references projects(id) on delete cascade,
+  download_url text not null check (download_url ~ '^https://'),
+  updated_at timestamptz not null default now()
 );
 
 create table if not exists media (
@@ -66,16 +72,27 @@ alter table categories add column if not exists name_en text not null default ''
 alter table projects add column if not exists title_en text not null default '';
 alter table projects add column if not exists summary_en text not null default '';
 alter table projects add column if not exists description_en text not null default '';
-alter table projects add column if not exists package_tier text not null default 'regular';
 alter table projects add column if not exists download_enabled boolean not null default false;
-alter table projects add column if not exists download_url text;
-update projects set download_enabled = false, download_url = null where package_tier = 'regular';
-alter table projects drop constraint if exists projects_package_tier_check;
-alter table projects add constraint projects_package_tier_check check (package_tier in ('regular', 'pro'));
+alter table projects add column if not exists price_regular bigint not null default 0;
+alter table projects add column if not exists price_pro bigint not null default 0;
+update projects set price_regular = price, price_pro = price where price_regular = 0 and price_pro = 0;
 alter table projects drop constraint if exists projects_download_requires_pro_check;
-alter table projects add constraint projects_download_requires_pro_check check (package_tier = 'pro' or (download_enabled = false and download_url is null));
 alter table projects drop constraint if exists projects_download_url_required_check;
-alter table projects add constraint projects_download_url_required_check check (download_enabled = false or (download_url is not null and btrim(download_url) <> ''));
+alter table projects drop constraint if exists projects_package_tier_check;
+alter table projects drop column if exists package_tier;
+alter table projects drop constraint if exists projects_price_regular_nonnegative;
+alter table projects add constraint projects_price_regular_nonnegative check (price_regular >= 0);
+alter table projects drop constraint if exists projects_price_pro_nonnegative;
+alter table projects add constraint projects_price_pro_nonnegative check (price_pro >= 0);
+
+-- Existing public URLs are migrated by the dedicated migration before the column is dropped.
+alter table projects drop column if exists download_url;
+
+alter table orders add column if not exists package_tier text not null default 'regular';
+alter table orders add column if not exists download_code text;
+alter table orders drop constraint if exists orders_package_tier_check;
+alter table orders add constraint orders_package_tier_check check (package_tier in ('regular', 'pro'));
+create unique index if not exists orders_download_code_unique on orders (download_code) where download_code is not null;
 alter table testimonials add column if not exists role_en text not null default '';
 alter table testimonials add column if not exists quote_en text not null default '';
 
@@ -102,6 +119,8 @@ create table if not exists orders (
   buyer_name text,
   buyer_wa text,
   amount bigint not null default 0,
+  package_tier text not null default 'regular' check (package_tier in ('regular', 'pro')),
+  download_code text,
   method text not null check (method in ('manual', 'gateway')),
   status text not null default 'menunggu'
     check (status in ('menunggu', 'dibayar', 'selesai', 'dibatalkan', 'kedaluwarsa')),
@@ -117,12 +136,17 @@ create index if not exists orders_status_created_idx on orders (status, created_
 create or replace function orders_before_insert() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  select price into new.amount from public.projects
-    where id = new.project_id and published;
+  if new.package_tier not in ('regular', 'pro') then
+    raise exception 'Paket tidak valid';
+  end if;
+  select case when new.package_tier = 'pro' then price_pro else price_regular end
+    into new.amount
+    from public.projects where id = new.project_id and published;
   if new.amount is null then
     raise exception 'Proyek tidak valid atau tidak dipublikasikan';
   end if;
   new.status := 'menunggu';
+  new.download_code := null;
   return new;
 end;
 $$;
@@ -140,6 +164,7 @@ alter table testimonials enable row level security;
 alter table settings enable row level security;
 alter table payment_methods enable row level security;
 alter table orders enable row level security;
+alter table project_downloads enable row level security;
 
 -- Hapus policy versi sebelumnya agar skrip aman dijalankan ulang dan
 -- policy admin lama yang terlalu luas tidak tertinggal.
@@ -157,6 +182,7 @@ drop policy if exists "admin all testimonials" on testimonials;
 drop policy if exists "admin all settings" on settings;
 drop policy if exists "admin all payments" on payment_methods;
 drop policy if exists "admin all orders" on orders;
+drop policy if exists "admin all project downloads" on project_downloads;
 drop policy if exists "admin media write" on storage.objects;
 drop policy if exists "media public read" on storage.objects;
 drop policy if exists "media admin write" on storage.objects;
@@ -208,6 +234,10 @@ create policy "admin all payments" on payment_methods
   using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
   with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 create policy "admin all orders" on orders
+  for all to authenticated
+  using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+  with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+create policy "admin all project downloads" on project_downloads
   for all to authenticated
   using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
   with check ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');

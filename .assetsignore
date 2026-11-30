@@ -1,0 +1,13 @@
+# Repository and development metadata
+.git/
+.github/
+.wrangler/
+node_modules/
+
+# Server-side and project documentation; never publish these as website assets
+supabase/
+docs/
+README.md
+
+# Wrangler configuration is deployment metadata, not a public website asset
+wrangler.jsonc

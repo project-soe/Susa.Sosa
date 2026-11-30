@@ -1,0 +1,10 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "susa-sosa",
+  "compatibility_date": "2026-11-30",
+  "preview_urls": true,
+  "assets": {
+    "directory": "./"
+  },
+  "previews": {}
+}
