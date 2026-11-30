@@ -160,7 +160,7 @@ function cardHTML(project, index) {
         <p class="card__cat">${esc(categoryName(project))}</p>
         <h3 class="card__title">${esc(localized(project, "title"))}</h3>
         <p>${esc(localized(project, "summary"))}</p>
-        <span class="card__price">${rupiah(project.price)}</span>
+        <span class="card__price">${rupiah(project.price_regular ?? project.price)}</span>
       </div>
     </a>`;
 }
@@ -257,6 +257,7 @@ function renderContact() {
 const dialog = $("#projectDialog");
 let currentProject = null;
 let currentMediaIndex = 0;
+let selectedPackage = "regular";
 let galleryPointerStart = null;
 let pushedByUs = false; // true jika kita yang menambah riwayat browser saat dialog dibuka
 
@@ -277,7 +278,7 @@ function thumbHTML(m, i) {
   return `<button class="thumb" data-i="${i}" aria-label="Media ${i + 1}" aria-current="${i === 0}">${inner}</button>`;
 }
 
-function paymentHTML(project) {
+function paymentHTML(project, packageTier) {
   const { payments, settings } = state.data;
   if (settings.payment_manual_enabled === false) {
     return `<p>Pembayaran manual sedang tidak aktif. Silakan hubungi lewat WhatsApp.</p>`;
@@ -297,8 +298,9 @@ function paymentHTML(project) {
     })
     .join("");
   return `
-    <h3>Transfer ${rupiah(project.price)}</h3>
+    <h3>Transfer ${rupiah(packageTier === "pro" ? (project.price_pro ?? project.price) : (project.price_regular ?? project.price))}</h3>
     <ul class="pay__list">${list || "<li>Metode pembayaran belum diatur.</li>"}</ul>
+    <p class="note">Paket dipilih: <strong>${packageTier === "pro" ? "Pro" : "Reguler"}</strong></p>
     <label class="sr-only" for="buyerName">Nama kamu</label>
     <input class="field" id="buyerName" placeholder="Nama kamu (opsional)" autocomplete="name">
     <button class="btn btn--wa" data-confirm>Konfirmasi via WhatsApp</button>
@@ -370,14 +372,26 @@ function renderDialog(project) {
         <h3>${state.lang === "en" ? "Live preview is not available yet" : "Live Preview belum tersedia"}</h3>
         <p>${state.lang === "en" ? "The admin has not added an active demo URL for this project." : "Admin belum menambahkan URL demo aktif untuk proyek ini."}</p>
       </section>`}
-    <div class="dlg__price">${rupiah(project.price)}</div>
+    <div class="dlg__price">${rupiah(project.price_regular ?? project.price)}</div>
     <div class="row">
       <button class="btn btn--accent" data-order>Pesan Sekarang</button>
       ${demo ? `<a class="btn btn--ghost" href="${esc(demo)}" target="_blank" rel="noopener">Lihat Demo</a>` : ""}
-      ${project.package_tier === "pro" && project.download_enabled && safeUrl(project.download_url) ? `<a class="btn btn--accent" href="${esc(safeUrl(project.download_url))}" target="_blank" rel="noopener noreferrer" aria-label="${state.lang === "en" ? "Download project ZIP" : "Unduh ZIP proyek"}">${state.lang === "en" ? "Download Project" : "Unduh Proyek"}</a>` : ""}
       <button class="btn btn--ghost" data-close>Kembali</button>
     </div>
-    <section class="pay" id="paySection" hidden>${paymentHTML(project)}</section>`;
+    <section class="pay" id="packageSection" hidden>
+      <h3>Pilih paket</h3>
+      <div class="row">
+        <button class="btn btn--ghost" type="button" data-package="regular">Reguler · ${rupiah(project.price_regular ?? project.price)}</button>
+        <button class="btn btn--accent" type="button" data-package="pro">Pro · ${rupiah(project.price_pro ?? project.price)}</button>
+      </div>
+    </section>
+    <section class="pay" id="paySection" hidden></section>
+    <section class="pay" id="redeemSection">
+      <h3>Sudah punya kode unduh?</h3>
+      <p class="note">Masukkan kode dari admin setelah pembayaran paket Pro dikonfirmasi.</p>
+      <div class="row"><input class="field" id="downloadCodeInput" autocomplete="off" placeholder="Kode unduh"><button class="btn btn--ghost" type="button" data-redeem>Verifikasi & Unduh</button></div>
+      <p class="note" id="redeemMessage" role="status"></p>
+    </section>
 }
 
 function openProject(slug, { push = true } = {}) {
@@ -385,6 +399,7 @@ function openProject(slug, { push = true } = {}) {
   if (!project) return;
   currentProject = project;
   currentMediaIndex = 0;
+  selectedPackage = "regular";
   renderDialog(project);
   dialog.scrollTop = 0;
   if (!dialog.open) openDialog(dialog);
@@ -397,13 +412,15 @@ function openProject(slug, { push = true } = {}) {
 /** Pesan: catat pesanan, lalu buka WhatsApp dengan kode pesanan. */
 async function confirmOrder(button) {
   const name = $("#buyerName")?.value.trim();
+  const packageTier = selectedPackage;
+  const amount = packageTier === "pro" ? (currentProject.price_pro ?? currentProject.price) : (currentProject.price_regular ?? currentProject.price);
   button.disabled = true;
   const popup = window.open("", "_blank"); // dibuka sekarang agar tidak diblokir browser
   try {
-    const { code } = await createManualOrder(currentProject, name);
+    const { code } = await createManualOrder(currentProject, name, packageTier);
     const text = state.lang === "en"
-      ? "Hello Susa.Sosa, I have completed the transfer.\nOrder code: " + code + "\nProject: " + localized(currentProject, "title") + "\nTotal: " + rupiah(currentProject.price) + (name ? "\nName: " + name : "")
-      : "Halo Susa.Sosa, saya sudah transfer.\nKode pesanan: " + code + "\nProyek: " + currentProject.title + "\nTotal: " + rupiah(currentProject.price) + (name ? "\nNama: " + name : "");
+      ? "Hello Susa.Sosa, I have completed the transfer.\nOrder code: " + code + "\nProject: " + localized(currentProject, "title") + "\nPackage: " + packageTier.toUpperCase() + "\nTotal: " + rupiah(amount) + (name ? "\nName: " + name : "")
+      : "Halo Susa.Sosa, saya sudah transfer.\nKode pesanan: " + code + "\nProyek: " + currentProject.title + "\nPaket: " + packageTier.toUpperCase() + "\nTotal: " + rupiah(amount) + (name ? "\nNama: " + name : "");
     const url = waLink(text);
     if (popup) popup.location.href = url; else location.href = url;
   } catch (error) {
@@ -436,9 +453,29 @@ dialog.addEventListener("click", async (event) => {
     return;
   }
   if (target.closest("[data-order]")) {
+    const packages = $("#packageSection");
+    packages.hidden = false;
+    packages.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return;
+  }
+  const packageButton = target.closest("[data-package]");
+  if (packageButton && currentProject) {
+    selectedPackage = packageButton.dataset.package === "pro" ? "pro" : "regular";
     const pay = $("#paySection");
+    pay.innerHTML = paymentHTML(currentProject, selectedPackage);
     pay.hidden = false;
     pay.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return;
+  }
+  if (target.closest("[data-redeem]")) {
+    const button = target.closest("[data-redeem]");
+    const code = $("#downloadCodeInput")?.value.trim().toUpperCase();
+    const message = $("#redeemMessage");
+    if (!code) { message.textContent = "Masukkan kode unduh terlebih dahulu."; return; }
+    button.disabled = true; message.textContent = "Memeriksa kode...";
+    try { const result = await redeemDownloadCode(code); message.textContent = "Kode valid. Mengarahkan ke ZIP..."; window.open(result.download_url, "_blank", "noopener"); }
+    catch (error) { message.textContent = error.message || "Kode tidak valid atau belum aktif."; }
+    finally { button.disabled = false; }
     return;
   }
   const copy = target.closest("[data-copy]");
