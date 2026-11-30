@@ -3,7 +3,7 @@
  * Alur: muat data -> render bagian halaman -> pasang interaksi.
  */
 import { initRipple, initReveal, initDialogs, initIntro, openDialog, closeDialog } from "./ui.js";
-import { loadData, createManualOrder, redeemDownloadCode } from "./api.js";
+import { loadData, createManualOrder, redeemDownloadCode, getBuyerOrder } from "./api.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -329,6 +329,29 @@ function showGalleryMedia(index) {
   $("#galleryThumbs .thumb[aria-current=\"true\"]")?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
 }
 
+const BUYER_ORDERS_KEY = "susa-buyer-orders-v1";
+function readBuyerOrders() {
+  try { return JSON.parse(localStorage.getItem(BUYER_ORDERS_KEY) || "[]"); }
+  catch { return []; }
+}
+function saveBuyerOrder(order) {
+  const orders = readBuyerOrders().filter((item) => item.code !== order.code);
+  orders.unshift(order);
+  localStorage.setItem(BUYER_ORDERS_KEY, JSON.stringify(orders.slice(0, 20)));
+}
+function buyerOrdersHTML(project) {
+  const orders = readBuyerOrders().filter((item) => item.projectId === project.id);
+  if (!orders.length) return "";
+  return `
+    <section class="pay" id="buyerOrdersSection">
+      <h3>Pesanan kamu</h3>
+      ${orders.map((item) => `<div class="row" style="align-items:center;justify-content:space-between;gap:.75rem">
+        <span><strong>${esc(item.code)}</strong><br><small>Periksa status pembayaran dan kode Pro</small></span>
+        <button class="btn btn--ghost btn--sm" type="button" data-order-status="${esc(item.code)}">Lihat status</button>
+      </div><p class="note" id="order-result-${esc(item.code)}" role="status"></p>`).join("")}
+    </section>`;
+}
+
 function renderDialog(project) {
   const demo = safeUrl(project.demo_url);
   $("#dlgBody").innerHTML = `
@@ -387,11 +410,10 @@ function renderDialog(project) {
     </section>
     <section class="pay" id="paySection" hidden></section>
     <section class="pay" id="redeemSection" hidden>
-      <h3>Sudah punya kode unduh?</h3>
-      <p class="note">Masukkan kode dari admin setelah pembayaran paket Pro dikonfirmasi.</p>
-      <div class="row"><input class="field" id="downloadCodeInput" autocomplete="off" placeholder="Kode unduh"><button class="btn btn--ghost" type="button" data-redeem>Verifikasi & Unduh</button></div>
-      <p class="note" id="redeemMessage" role="status"></p>
+      <h3>Unduhan paket Pro</h3>
+      <p class="note">Setelah admin mengonfirmasi pembayaran, kode unduhan akan tersedia otomatis di bagian Pesanan kamu.</p>
     </section>
+    ${buyerOrdersHTML(project)}
   `;
 }
 
@@ -418,7 +440,10 @@ async function confirmOrder(button) {
   button.disabled = true;
   const popup = window.open("", "_blank"); // dibuka sekarang agar tidak diblokir browser
   try {
-    const { code } = await createManualOrder(currentProject, name, packageTier);
+    const { code, accessToken } = await createManualOrder(currentProject, name, packageTier);
+    saveBuyerOrder({ code, accessToken, projectId: currentProject.id, createdAt: new Date().toISOString() });
+    const buyerSection = $("#buyerOrdersSection");
+    if (buyerSection) buyerSection.outerHTML = buyerOrdersHTML(currentProject);
     const text = state.lang === "en"
       ? "Hello Susa.Sosa, I have completed the transfer.\nOrder code: " + code + "\nProject: " + localized(currentProject, "title") + "\nPackage: " + packageTier.toUpperCase() + "\nTotal: " + rupiah(amount) + (name ? "\nName: " + name : "")
       : "Halo Susa.Sosa, saya sudah transfer.\nKode pesanan: " + code + "\nProyek: " + currentProject.title + "\nPaket: " + packageTier.toUpperCase() + "\nTotal: " + rupiah(amount) + (name ? "\nNama: " + name : "");
@@ -468,6 +493,35 @@ dialog.addEventListener("click", async (event) => {
     const redeem = $("#redeemSection");
     redeem.hidden = selectedPackage !== "pro" || !currentProject.download_enabled;
     pay.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    return;
+  }
+  const statusButton = target.closest("[data-order-status]");
+  if (statusButton) {
+    const saved = readBuyerOrders().find((item) => item.code === statusButton.dataset.orderStatus);
+    const output = $(`#order-result-${CSS.escape(statusButton.dataset.orderStatus)}`);
+    if (!saved || !output) return;
+    statusButton.disabled = true;
+    output.textContent = "Memeriksa pesanan...";
+    try {
+      const order = await getBuyerOrder(saved.code, saved.accessToken);
+      if (order.download_ready) {
+        output.innerHTML = `Pembayaran dikonfirmasi. Kode unduh: <strong>${esc(order.download_code)}</strong>
+          <button class="btn btn--ghost btn--xs" type="button" data-copy="${esc(order.download_code)}">Salin kode</button>
+          <button class="btn btn--accent btn--xs" type="button" data-auto-download="${esc(order.download_code)}">Unduh ZIP</button>`;
+      } else {
+        output.textContent = `Status: ${order.status}. Kode akan muncul otomatis setelah admin mengonfirmasi pembayaran paket Pro.`;
+      }
+    } catch (error) { output.textContent = error.message || "Tidak dapat memeriksa pesanan."; }
+    finally { statusButton.disabled = false; }
+    return;
+  }
+  const autoDownload = target.closest("[data-auto-download]");
+  if (autoDownload) {
+    const popup = window.open("about:blank", "_blank");
+    try {
+      const result = await redeemDownloadCode(autoDownload.dataset.autoDownload);
+      if (popup) popup.location.href = result.download_url; else location.href = result.download_url;
+    } catch (error) { popup?.close(); alert(error.message || "Unduhan gagal."); }
     return;
   }
   if (target.closest("[data-redeem]")) {
