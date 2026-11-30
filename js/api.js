@@ -102,7 +102,12 @@ function makeOrderCode() {
  */
 export async function createManualOrder(project, buyerName, packageTier = "regular") {
   const code = makeOrderCode();
-  if (isDemo) return { code };
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  const accessToken = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (isDemo) return { code, accessToken };
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(accessToken));
+  const accessHash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   await rest("orders", {
     method: "POST",
     headers: { Prefer: "return=minimal" },
@@ -111,10 +116,24 @@ export async function createManualOrder(project, buyerName, packageTier = "regul
       project_id: project.id,
       package_tier: packageTier === "pro" ? "pro" : "regular",
       buyer_name: buyerName || null,
+      buyer_access_hash: accessHash,
       method: "manual",
     }),
   });
-  return { code };
+  return { code, accessToken };
+}
+
+/** Ambil status dan kode unduh hanya dengan token rahasia milik buyer. */
+export async function getBuyerOrder(orderCode, accessToken) {
+  if (isDemo) throw new Error("Status pesanan hanya tersedia pada website yang terhubung ke Supabase.");
+  const response = await fetch(`${CONFIG.supabaseUrl}/functions/v1/get-buyer-order`, {
+    method: "POST",
+    headers: { apikey: CONFIG.supabaseAnonKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ order_code: orderCode, access_token: accessToken }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "Pesanan tidak dapat ditemukan.");
+  return result;
 }
 
 

@@ -24,26 +24,6 @@ export async function render(root) {
     ${orders.length ? `<ul class="list">${orders.map(rowHTML).join("")}</ul>` : emptyHTML("Belum ada pesanan.")}`;
 
   root.onclick = async (event) => {
-    const generate = event.target.closest("[data-generate-code]");
-    if (generate) {
-      const item = generate.closest("[data-id]");
-      const order = orders.find((entry) => entry.id === item?.dataset.id);
-      if (!order || order.package_tier !== "pro" || !["dibayar", "selesai"].includes(order.status)) {
-        toast("Kode hanya dapat dibuat untuk pesanan Pro yang sudah dibayar.", "error");
-        return;
-      }
-      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      const bytes = new Uint8Array(10);
-      crypto.getRandomValues(bytes);
-      const code = "PRO-" + [...bytes].map((n) => alphabet[n % alphabet.length]).join("");
-      generate.disabled = true;
-      try {
-        await update("orders", order.id, { download_code: code });
-        toast("Kode unduh berhasil dibuat");
-        render(root);
-      } catch (error) { generate.disabled = false; toast(error.message, "error"); }
-      return;
-    }
     const copy = event.target.closest("[data-copy-code]");
     if (copy) {
       try { await navigator.clipboard.writeText(copy.dataset.copyCode); toast("Kode disalin"); }
@@ -70,7 +50,7 @@ const rowHTML = (o) => `
       <small>${esc(o.projects?.title ?? "Proyek dihapus")} &middot; ${rupiah(o.amount)}</small>
       <small>${esc(o.buyer_name || "Tanpa nama")} &middot; ${esc(o.method)} &middot; ${esc(formatDate(o.created_at))}</small>
       <small>Paket ${esc((o.package_tier || "regular").toUpperCase())}</small>
-      ${o.package_tier === "pro" && o.projects?.download_enabled && ["dibayar", "selesai"].includes(o.status) ? (o.download_code ? `<small>Kode unduh: <strong>${esc(o.download_code)}</strong> <button class="btn btn--ghost btn--xs" type="button" data-copy-code="${esc(o.download_code)}">Salin</button></small>` : `<button class="btn btn--ghost btn--sm" type="button" data-generate-code>Buat kode unduh</button>`) : ""}
+      ${o.package_tier === "pro" && o.projects?.download_enabled && ["dibayar", "selesai"].includes(o.status) ? (o.download_code ? `<small>Kode unduh: <strong>${esc(o.download_code)}</strong> <button class="btn btn--ghost btn--xs" type="button" data-copy-code="${esc(o.download_code)}">Salin</button></small>` : `<small class="note">Kode akan dibuat otomatis saat pembayaran dikonfirmasi.</small>`) : ""}
     </div>
     <div class="item__controls">
       <label class="sr-only" for="st-${esc(o.id)}">Status</label>
