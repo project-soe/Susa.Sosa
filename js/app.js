@@ -386,7 +386,7 @@ function renderDialog(project) {
       </div>
     </section>
     <section class="pay" id="paySection" hidden></section>
-    <section class="pay" id="redeemSection" ${project.download_enabled ? "" : "hidden"}>
+    <section class="pay" id="redeemSection" hidden>
       <h3>Sudah punya kode unduh?</h3>
       <p class="note">Masukkan kode dari admin setelah pembayaran paket Pro dikonfirmasi.</p>
       <div class="row"><input class="field" id="downloadCodeInput" autocomplete="off" placeholder="Kode unduh"><button class="btn btn--ghost" type="button" data-redeem>Verifikasi & Unduh</button></div>
@@ -465,6 +465,8 @@ dialog.addEventListener("click", async (event) => {
     const pay = $("#paySection");
     pay.innerHTML = paymentHTML(currentProject, selectedPackage);
     pay.hidden = false;
+    const redeem = $("#redeemSection");
+    redeem.hidden = selectedPackage !== "pro" || !currentProject.download_enabled;
     pay.scrollIntoView({ behavior: "smooth", block: "nearest" });
     return;
   }
@@ -474,8 +476,9 @@ dialog.addEventListener("click", async (event) => {
     const message = $("#redeemMessage");
     if (!code) { message.textContent = "Masukkan kode unduh terlebih dahulu."; return; }
     button.disabled = true; message.textContent = "Memeriksa kode...";
-    try { const result = await redeemDownloadCode(code); message.textContent = "Kode valid. Mengarahkan ke ZIP..."; window.open(result.download_url, "_blank", "noopener"); }
-    catch (error) { message.textContent = error.message || "Kode tidak valid atau belum aktif."; }
+    const popup = window.open("about:blank", "_blank");
+    try { const result = await redeemDownloadCode(code); message.textContent = "Kode valid. Mengarahkan ke ZIP..."; if (popup) popup.location.href = result.download_url; else location.href = result.download_url; }
+    catch (error) { popup?.close(); message.textContent = error.message || "Kode tidak valid atau belum aktif."; }
     finally { button.disabled = false; }
     return;
   }
