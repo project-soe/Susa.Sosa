@@ -58,6 +58,7 @@ export async function render(root) {
     try {
       await update("orders", select.closest("[data-id]").dataset.id, { status: select.value });
       toast("Status diperbarui");
+      render(root);
     } catch (error) { toast(error.message, "error"); render(root); }
   };
 }
