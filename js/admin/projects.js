@@ -88,7 +88,7 @@ function rowHTML(p, categoryLabel) {
 
 function openEditor(project) {
   editing = project;
-  const p = project ?? { title: "", slug: "", category_id: "", summary: "", description: "", price: 0, demo_url: "", featured: false, featured_order: 0, published: true };
+  const p = project ?? { title: "", slug: "", category_id: "", summary: "", description: "", price: 0, demo_url: "", package_tier: "regular", download_enabled: false, download_url: "", featured: false, featured_order: 0, published: true };
   const form = openForm({
     title: project ? "Edit proyek" : "Proyek baru",
     submitLabel: project ? "Simpan perubahan" : "Simpan dan lanjut ke foto",
@@ -103,6 +103,12 @@ function openEditor(project) {
       ${field({ label: "Full description (English)", name: "description_en", type: "textarea", rows: 5, value: p.description_en ?? "" })}
       ${field({ label: "Harga (Rp)", name: "price", type: "number", value: p.price, required: true, attrs: 'min="0" step="1000" inputmode="numeric"' })}
       ${field({ label: "URL Live Preview / Link Demo (opsional)", name: "demo_url", type: "url", value: p.demo_url ?? "", placeholder: "https://domain-proyek.com" })}
+      ${field({ label: "Paket proyek", name: "package_tier", type: "select", value: p.package_tier ?? "regular", options: [{ value: "regular", label: "Reguler" }, { value: "pro", label: "Pro" }] })}
+      <div class="checks" data-download-options>
+        ${field({ label: "Aktifkan download proyek (khusus paket Pro)", name: "download_enabled", type: "checkbox", value: p.package_tier === "pro" && p.download_enabled })}
+      </div>
+      ${field({ label: "URL ZIP proyek di GitHub", name: "download_url", type: "url", value: p.download_url ?? "", placeholder: "https://github.com/username/repo/archive/refs/heads/main.zip" })}
+      <p class="hint">Paket Reguler tidak menyediakan download. Untuk paket Pro, aktifkan opsi download dan masukkan URL ZIP GitHub.</p>
       <div class="checks">
         ${field({ label: "Tampilkan di website", name: "published", type: "checkbox", value: p.published })}
         ${field({ label: "Tampilkan di Beranda (unggulan)", name: "featured", type: "checkbox", value: p.featured })}
@@ -119,9 +125,19 @@ function openEditor(project) {
         description_en: data.get("description_en").trim(),
         price: Number(data.get("price")) || 0,
         demo_url: data.get("demo_url").trim() || null,
+        package_tier: data.get("package_tier") === "pro" ? "pro" : "regular",
+        download_enabled: data.get("package_tier") === "pro" && data.has("download_enabled") && Boolean(data.get("download_url").trim()),
+        download_url: data.get("package_tier") === "pro" && data.has("download_enabled") ? data.get("download_url").trim() || null : null,
         published: data.has("published"),
         featured: data.has("featured"),
       };
+      if (row.download_enabled) {
+        let downloadUrl;
+        try { downloadUrl = new URL(row.download_url); } catch { throw new Error("URL ZIP GitHub tidak valid."); }
+        if (downloadUrl.protocol !== "https:" || !["github.com", "www.github.com", "codeload.github.com"].includes(downloadUrl.hostname.toLowerCase())) {
+          throw new Error("Gunakan URL ZIP dari github.com atau codeload.github.com dengan HTTPS.");
+        }
+      }
       if (project) {
         await update("projects", project.id, row);
         toast("Proyek diperbarui");
@@ -136,6 +152,23 @@ function openEditor(project) {
       render(root);
     },
   });
+  const packageSelect = form.querySelector('[name="package_tier"]');
+  const downloadToggle = form.querySelector('[name="download_enabled"]');
+  const downloadUrl = form.querySelector('[name="download_url"]');
+  const syncDownloadControls = () => {
+    const isPro = packageSelect?.value === "pro";
+    if (downloadToggle) {
+      downloadToggle.disabled = !isPro;
+      if (!isPro) downloadToggle.checked = false;
+    }
+    if (downloadUrl) {
+      downloadUrl.disabled = !isPro || !downloadToggle?.checked;
+      if (!isPro) downloadUrl.value = "";
+    }
+  };
+  packageSelect?.addEventListener("change", syncDownloadControls);
+  downloadToggle?.addEventListener("change", syncDownloadControls);
+  syncDownloadControls();
   if (project) wireMedia(form);
 }
 
