@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate JavaScript and JSON
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t js_files < <(git ls-files '*.js')
+          if [ ${#js_files[@]} -eq 0 ]; then
+            echo 'No JavaScript files found.'
+            exit 1
+          fi
+          for file in "${js_files[@]}"; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+      - name: Validate JSON files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t json_files < <(git ls-files '*.json')
+          for file in "${json_files[@]}"; do
+            echo "Checking $file"
+            node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' "$file"
+          done
