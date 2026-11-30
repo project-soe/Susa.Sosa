@@ -10,3 +10,5 @@ alter table public.projects drop constraint if exists projects_package_tier_chec
 alter table public.projects add constraint projects_package_tier_check check (package_tier in ('regular', 'pro'));
 alter table public.projects drop constraint if exists projects_download_requires_pro_check;
 alter table public.projects add constraint projects_download_requires_pro_check check (package_tier = 'pro' or (download_enabled = false and download_url is null));
+alter table public.projects drop constraint if exists projects_download_url_required_check;
+alter table public.projects add constraint projects_download_url_required_check check (download_enabled = false or (download_url is not null and btrim(download_url) <> ''));
