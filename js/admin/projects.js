@@ -95,7 +95,7 @@ async function openEditor(project) {
       privateDownloadUrl = rows[0]?.download_url ?? "";
     } catch (error) { toast(`URL unduhan privat tidak dapat dimuat: ${error.message}`, "error"); }
   }
-  const p = project ?? { title: "", slug: "", category_id: "", summary: "", description: "", price_regular: 0, price_pro: 0, demo_url: "", package_tier: "regular", download_enabled: false, featured: false, featured_order: 0, published: true };
+  const p = project ?? { title: "", slug: "", category_id: "", summary: "", description: "", price_regular: 0, price_pro: 0, demo_url: "", download_enabled: false, featured: false, featured_order: 0, published: true };
   const form = openForm({
     title: project ? "Edit proyek" : "Proyek baru",
     submitLabel: project ? "Simpan perubahan" : "Simpan dan lanjut ke foto",
