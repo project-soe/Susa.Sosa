@@ -27,6 +27,9 @@ create table if not exists projects (
   description_en text not null default '',
   price bigint not null default 0 check (price >= 0),
   demo_url text,
+  package_tier text not null default 'regular' check (package_tier in ('regular', 'pro')),
+  download_enabled boolean not null default false,
+  download_url text,
   featured boolean not null default false,
   featured_order int not null default 0,
   published boolean not null default true,
@@ -63,6 +66,14 @@ alter table categories add column if not exists name_en text not null default ''
 alter table projects add column if not exists title_en text not null default '';
 alter table projects add column if not exists summary_en text not null default '';
 alter table projects add column if not exists description_en text not null default '';
+alter table projects add column if not exists package_tier text not null default 'regular';
+alter table projects add column if not exists download_enabled boolean not null default false;
+alter table projects add column if not exists download_url text;
+update projects set download_enabled = false, download_url = null where package_tier = 'regular';
+alter table projects drop constraint if exists projects_package_tier_check;
+alter table projects add constraint projects_package_tier_check check (package_tier in ('regular', 'pro'));
+alter table projects drop constraint if exists projects_download_requires_pro_check;
+alter table projects add constraint projects_download_requires_pro_check check (package_tier = 'pro' or (download_enabled = false and download_url is null));
 alter table testimonials add column if not exists role_en text not null default '';
 alter table testimonials add column if not exists quote_en text not null default '';
 
