@@ -9,31 +9,31 @@
       "id": "p1", "category_id": "c1", "title": "Company Profile Modern", "slug": "company-profile-modern",
       "summary": "Website profil perusahaan yang cepat dan responsif.",
       "description": "Halaman beranda, layanan, portofolio, dan kontak dengan animasi halus. Cocok untuk UMKM dan jasa profesional. Sudah termasuk SEO dasar dan integrasi WhatsApp.",
-      "price": 750000, "demo_url": "", "featured": true, "featured_order": 1, "published": true, "media": []
+      "price": 750000, "demo_url": "", "package_tier": "regular", "download_enabled": false, "download_url": null, "featured": true, "featured_order": 1, "published": true, "media": []
     },
     {
       "id": "p2", "category_id": "c3", "title": "Katalog Produk dengan Pesan WhatsApp", "slug": "katalog-produk-wa",
       "summary": "Katalog online tanpa ribet, pesanan masuk lewat WhatsApp.",
       "description": "Daftar produk dengan kategori, pencarian, dan tombol pesan otomatis ke WhatsApp. Admin bisa menambah produk kapan saja.",
-      "price": 1200000, "demo_url": "", "featured": true, "featured_order": 2, "published": true, "media": []
+      "price": 1200000, "demo_url": "", "package_tier": "regular", "download_enabled": false, "download_url": null, "featured": true, "featured_order": 2, "published": true, "media": []
     },
     {
       "id": "p3", "category_id": "c2", "title": "Aplikasi Kasir Sederhana", "slug": "aplikasi-kasir",
       "summary": "Catat penjualan harian dan lihat laporan singkat.",
       "description": "Aplikasi web untuk mencatat transaksi, stok, dan laporan harian. Bisa dipasang di HP seperti aplikasi biasa (PWA).",
-      "price": 2500000, "demo_url": "", "featured": true, "featured_order": 3, "published": true, "media": []
+      "price": 2500000, "demo_url": "", "package_tier": "regular", "download_enabled": false, "download_url": null, "featured": true, "featured_order": 3, "published": true, "media": []
     },
     {
       "id": "p4", "category_id": "c1", "title": "Undangan Digital Interaktif", "slug": "undangan-digital",
       "summary": "Undangan pernikahan online dengan RSVP dan musik.",
       "description": "Undangan dengan galeri foto, peta lokasi, hitung mundur, buku tamu, dan konfirmasi kehadiran.",
-      "price": 500000, "demo_url": "", "featured": false, "featured_order": 0, "published": true, "media": []
+      "price": 500000, "demo_url": "", "package_tier": "regular", "download_enabled": false, "download_url": null, "featured": false, "featured_order": 0, "published": true, "media": []
     },
     {
       "id": "p5", "category_id": "c2", "title": "Aplikasi Booking Jadwal", "slug": "aplikasi-booking",
       "summary": "Pelanggan memilih jam, kamu menerima pesanan otomatis.",
       "description": "Cocok untuk salon, bengkel, studio, dan jasa lainnya. Pengingat lewat WhatsApp dan kalender admin.",
-      "price": 2000000, "demo_url": "", "featured": false, "featured_order": 0, "published": true, "media": []
+      "price": 2000000, "demo_url": "", "package_tier": "regular", "download_enabled": false, "download_url": null, "featured": false, "featured_order": 0, "published": true, "media": []
     }
   ],
   "testimonials": [
