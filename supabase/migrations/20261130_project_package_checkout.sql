@@ -39,7 +39,9 @@ end $do$;
 
 alter table public.projects drop constraint if exists projects_download_url_required_check;
 alter table public.projects drop constraint if exists projects_download_requires_pro_check;
+alter table public.projects drop constraint if exists projects_package_tier_check;
 alter table public.projects drop column if exists download_url;
+alter table public.projects drop column if exists package_tier;
 
 alter table public.orders
   add column if not exists package_tier text not null default 'regular',
