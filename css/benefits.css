@@ -1,0 +1,19 @@
+.benefits-page { min-height:100vh; display:flex; flex-direction:column; background:var(--color-bg); }
+.benefits-header { width:min(100% - 2rem, 1080px); margin:auto; padding:1.25rem 0; display:flex; align-items:center; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--color-line); }
+.benefits-main { width:min(100% - 2rem, 820px); margin:auto; padding:clamp(3rem,8vw,6.5rem) 0; flex:1; }
+.benefits-hero { margin-bottom:2.5rem; }
+.benefits-kicker { display:inline-block; color:var(--color-accent); font-size:.72rem; font-weight:700; letter-spacing:.16em; }
+.benefits-hero h1 { margin:.9rem 0 .6rem; font:700 clamp(2rem,5vw,3.4rem)/1.15 var(--font-display); letter-spacing:-.04em; }
+.benefits-hero p { max-width:600px; color:var(--color-ink-soft); }
+.benefits-list { display:grid; gap:.75rem; margin:0; padding:0; list-style:none; }
+.benefit-item { display:grid; grid-template-columns:42px 1fr 24px; align-items:center; gap:1rem; padding:1.1rem 1.25rem; border:1px solid var(--color-line); border-radius:var(--radius-md); background:var(--color-surface); box-shadow:var(--shadow-sm); }
+.benefit-index { color:var(--color-ink-soft); font:600 .78rem var(--font-mono); }
+.benefit-item > span:nth-child(2) { font-weight:500; line-height:1.6; overflow-wrap:anywhere; }
+.benefit-check { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:color-mix(in srgb,var(--color-success) 13%,transparent); color:var(--color-success); font-weight:700; }
+.benefits-cta { margin-top:2rem; }
+.benefits-empty { padding:1.5rem; border:1px dashed var(--color-line); border-radius:var(--radius-md); color:var(--color-ink-soft); }
+.benefits-loading { color:var(--color-ink-soft); }
+.benefits-footer { padding:1.5rem 1rem; text-align:center; color:var(--color-ink-soft); font-size:.8rem; border-top:1px solid var(--color-line); }
+.benefits-admin { max-width:900px; }
+.benefits-admin__actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; grid-column:1/-1; }
+@media(max-width:520px){.benefits-header{width:calc(100% - 1.5rem)}.benefit-item{grid-template-columns:30px 1fr 22px;gap:.65rem;padding:1rem}.benefits-main{width:calc(100% - 1.5rem)}}
