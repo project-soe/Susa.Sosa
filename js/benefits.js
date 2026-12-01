@@ -11,8 +11,7 @@ if (body) {
     // Data project disediakan melalui event custom dari app.js bila tersedia;
     // fallback menggunakan slug yang sedang aktif pada URL hash.
     const slug = location.hash.startsWith("#proyek/") ? location.hash.slice(8) : "";
-    const benefits = project?.benefits;
-    if (!slug || !Array.isArray(benefits) || !benefits.some((b) => b?.id || b?.en)) return;
+    if (!slug || !project) return;
     if (body.querySelector("[data-view-benefits]")) return;
     const link = document.createElement("a");
     link.className = "btn btn--ghost";
