@@ -10,7 +10,7 @@ if (body) {
     const project = window.__susaCurrentProject;
     // Data project disediakan melalui event custom dari app.js bila tersedia;
     // fallback menggunakan slug yang sedang aktif pada URL hash.
-    const slug = location.hash.startsWith("#proyek/") ? location.hash.slice(8) : "";
+    const slug = project?.slug || "";
     if (!slug || !project) return;
     if (body.querySelector("[data-view-benefits]")) return;
     const link = document.createElement("a");
