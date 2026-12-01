@@ -415,6 +415,7 @@ function renderDialog(project) {
     </section>
     ${buyerOrdersHTML(project)}
   `;
+  window.dispatchEvent(new CustomEvent("susa:project-rendered", { detail: { project } }));
 }
 
 function openProject(slug, { push = true } = {}) {
