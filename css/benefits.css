@@ -9,6 +9,8 @@
 .benefit-item { display:grid; grid-template-columns:42px 1fr 24px; align-items:center; gap:1rem; padding:1.1rem 1.25rem; border:1px solid var(--color-line); border-radius:var(--radius-md); background:var(--color-surface); box-shadow:var(--shadow-sm); }
 .benefit-index { color:var(--color-ink-soft); font:600 .78rem var(--font-mono); }
 .benefit-item > span:nth-child(2) { font-weight:500; line-height:1.6; overflow-wrap:anywhere; }
+.benefit-item--package-heading { border-color:color-mix(in srgb,var(--color-accent) 42%,var(--color-line)); background:color-mix(in srgb,var(--color-accent) 7%,var(--color-surface)); }
+.benefit-item--package-heading > span:nth-child(2) { color:var(--color-accent); font-weight:750; letter-spacing:-.01em; }
 .benefit-check { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:color-mix(in srgb,var(--color-success) 13%,transparent); color:var(--color-success); font-weight:700; }
 .benefits-cta { margin-top:2rem; }
 .benefits-empty { padding:1.5rem; border:1px dashed var(--color-line); border-radius:var(--radius-md); color:var(--color-ink-soft); }

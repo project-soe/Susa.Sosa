@@ -26,7 +26,8 @@ async function load() {
     </section>
     ${benefits.length ? `<ul class="benefits-list">${benefits.map((item, index) => {
       const text = lang === "en" ? (item.en || item.id) : (item.id || item.en);
-      return `<li class="benefit-item"><span class="benefit-index">${String(index + 1).padStart(2, "0")}</span><span>${esc(text)}</span><span class="benefit-check" aria-hidden="true">✓</span></li>`;
+      const isPackageHeading = /^(paket\s+(reguler|pro)|((regular|pro)\s+package))\s*:/i.test(String(text).trim());
+      return `<li class="benefit-item${isPackageHeading ? " benefit-item--package-heading" : ""}"><span class="benefit-index">${String(index + 1).padStart(2, "0")}</span><span>${esc(text)}</span><span class="benefit-check" aria-hidden="true">✓</span></li>`;
     }).join("")}</ul>` : `<p class="benefits-empty">${lang === "en" ? "Benefits will be added soon." : "Daftar benefit untuk proyek ini belum ditambahkan."}</p>`}
     <a class="btn btn--accent benefits-cta" href="index.html#proyek/${encodeURIComponent(slug)}">${lang === "en" ? "Back to project" : "Kembali ke proyek"}</a>`;
 }
