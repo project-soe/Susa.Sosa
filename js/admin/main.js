@@ -7,6 +7,7 @@ import { $, $$, toast, esc } from "./helpers.js";
 
 const VIEWS = {
   proyek: { label: "Proyek", load: () => import("./projects.js") },
+  benefit: { label: "Benefit", load: () => import("./benefits.js") },
   kategori: { label: "Kategori", load: () => import("./categories.js") },
   testimoni: { label: "Testimoni", load: () => import("./testimonials.js") },
   pembayaran: { label: "Pembayaran", load: () => import("./payments.js") },
